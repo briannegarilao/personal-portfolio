@@ -4,4 +4,7 @@ export const hero = {
 };
 
 // File names from src/content/projects, without .mdx, in display order. Up to four.
-export const featuredProjects = ["placeholder-project"];
+export const featuredProjects = [
+  "placeholder-project",
+  "placeholder-project-2",
+];

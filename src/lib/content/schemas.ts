@@ -6,6 +6,7 @@ export const projectSchema = z.object({
   role: z.string(),
   year: z.coerce.string(),
   stack: z.array(z.string()),
+  cover: z.string().optional(),
   repo: z.url().optional(),
   demo: z.url().optional(),
 });

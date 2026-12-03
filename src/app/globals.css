@@ -14,9 +14,9 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
-  --font-display: var(--font-chakra);
-  --font-sans: var(--font-schibsted);
-  --font-mono: var(--font-plex-mono);
+  --font-display: Arial, Helvetica, sans-serif;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: Consolas, "Courier New", monospace;
 }
 
 body {

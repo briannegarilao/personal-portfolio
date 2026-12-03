@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { fontVariables } from "@/config/fonts";
 import { site } from "@/config/site";
 import "./globals.css";
 
@@ -12,7 +11,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={fontVariables}>
+    <html lang="en">
       <body className="font-sans antialiased">{children}</body>
     </html>
   );
