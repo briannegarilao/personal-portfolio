@@ -1,24 +1,29 @@
-import { Archivo, IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import {
+  Chakra_Petch,
+  IBM_Plex_Mono,
+  Schibsted_Grotesk,
+} from "next/font/google";
 
-const archivo = Archivo({
+const chakra = Chakra_Petch({
   subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
+  weight: ["500", "700"],
+  variable: "--font-chakra",
 });
 
-const instrumentSans = Instrument_Sans({
+const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
-  variable: "--font-instrument",
+  variable: "--font-schibsted",
 });
 
+// Used only by the ASCII art.
 const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "400",
   variable: "--font-plex-mono",
 });
 
 export const fontVariables = [
-  archivo.variable,
-  instrumentSans.variable,
+  chakra.variable,
+  schibsted.variable,
   plexMono.variable,
 ].join(" ");
