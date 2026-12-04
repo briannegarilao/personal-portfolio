@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/Header";
 import { site } from "@/config/site";
 import "./globals.css";
 
@@ -7,12 +9,20 @@ export const metadata: Metadata = {
   description: site.description,
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+type LayoutProps = Readonly<{
+  children: React.ReactNode;
+  modal: React.ReactNode;
+}>;
+
+export default function RootLayout({ children, modal }: LayoutProps) {
   return (
-    <html lang="en">
-      <body className="font-sans antialiased">{children}</body>
+    <html lang="en" data-scroll-behavior="smooth">
+      <body className="font-sans antialiased">
+        <Header />
+        {children}
+        <Footer />
+        {modal}
+      </body>
     </html>
   );
 }

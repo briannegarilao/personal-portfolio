@@ -1,14 +1,43 @@
 import { z } from "zod";
 
+const text = z.coerce.string();
+
 export const projectSchema = z.object({
   title: z.string(),
   summary: z.string(),
   role: z.string(),
-  year: z.coerce.string(),
+  year: text,
   stack: z.array(z.string()),
   cover: z.string().optional(),
   repo: z.url().optional(),
   demo: z.url().optional(),
 });
 
-export type Project = z.infer<typeof projectSchema> & { slug: string };
+export const competitionSchema = z.object({
+  title: z.string(),
+  event: z.string(),
+  placement: z.string(),
+  year: text,
+  summary: z.string(),
+  role: z.string(),
+  stack: z.array(z.string()),
+  cover: z.string().optional(),
+  // File name of a project that already tells this story.
+  project: z.string().optional(),
+});
+
+export const certificationSchema = z.object({
+  title: z.string(),
+  issuer: z.string(),
+  year: text,
+  url: z.url().optional(),
+});
+
+export const experienceSchema = z.object({
+  organization: z.string(),
+  role: z.string(),
+  start: text,
+  end: text,
+  summary: z.string(),
+  highlights: z.array(z.string()),
+});

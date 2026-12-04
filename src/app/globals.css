@@ -6,6 +6,22 @@
   --muted: #57565a;
   --line: #e3e1df;
   --accent: #6e1023;
+  --header-height: 6rem;
+}
+@media (min-width: 48rem) {
+  :root {
+    --header-height: 4rem;
+  }
+}
+
+html {
+  scroll-padding-top: var(--header-height);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 @theme inline {
@@ -52,5 +68,22 @@ body {
 
   & img {
     width: 100%;
+  }
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: dialog-in 200ms ease-out;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
   }
 }

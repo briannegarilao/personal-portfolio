@@ -1,14 +1,29 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Project } from "@/lib/content/schemas";
 
-export function ProjectCard({ project }: { project: Project }) {
+type EntryCardProps = {
+  href: string;
+  title: string;
+  year: string;
+  summary: string;
+  stack: string[];
+  cover?: string;
+};
+
+export function EntryCard({
+  href,
+  title,
+  year,
+  summary,
+  stack,
+  cover,
+}: EntryCardProps) {
   return (
-    <Link href={`/work/${project.slug}`} className="group block">
+    <Link href={href} scroll={false} className="group block">
       <div className="relative aspect-4/3 overflow-hidden border border-foreground bg-line/40">
-        {project.cover ? (
+        {cover ? (
           <Image
-            src={project.cover}
+            src={cover}
             alt=""
             fill
             sizes="(min-width: 768px) 50vw, 100vw"
@@ -20,18 +35,18 @@ export function ProjectCard({ project }: { project: Project }) {
           </span>
         )}
         <div className="absolute inset-x-0 bottom-0 hidden translate-y-full justify-between gap-4 bg-foreground p-4 text-sm text-background transition-transform duration-300 group-hover:translate-y-0 group-focus-visible:translate-y-0 motion-reduce:transition-none md:flex">
-          <span>{project.stack.join(", ")}</span>
+          <span>{stack.join(", ")}</span>
           <span className="shrink-0">View case study</span>
         </div>
       </div>
       <div className="mt-4 flex items-baseline justify-between gap-4">
         <h3 className="text-2xl font-bold decoration-accent decoration-2 underline-offset-8 group-hover:underline">
-          {project.title}
+          {title}
         </h3>
-        <span className="text-sm text-muted">{project.year}</span>
+        <span className="text-sm text-muted">{year}</span>
       </div>
-      <p className="mt-3 text-muted">{project.summary}</p>
-      <p className="mt-2 text-sm md:hidden">{project.stack.join(", ")}</p>
+      <p className="mt-3 text-muted">{summary}</p>
+      <p className="mt-2 text-sm md:hidden">{stack.join(", ")}</p>
     </Link>
   );
 }
