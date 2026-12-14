@@ -1,0 +1,193 @@
+---
+title: "Azure Retail Analytics Lakehouse"
+summary: "An end-to-end batch pipeline on Azure, from source files and a REST API to tested sales tables."
+role: "Solo project"
+year: "2026"
+stack: ["Azure Data Factory", "ADLS Gen2", "Databricks", "PySpark", "Delta Lake", "Unity Catalog", "dbt", "Airflow", "Terraform", "GitHub Actions"]
+cover: "/images/projects/azure-retail-lakehouse/cover-burgundy.png"
+coverHover: "/images/projects/azure-retail-lakehouse/cover-color.png"
+repo: "https://github.com/briannegarilao/azure-retail-lakehouse"
+---
+
+## Overview
+
+My first pipeline ran locally on PostgreSQL and Docker. This one moves the same ideas to the cloud, where storage, compute, identity and cost become separate things to design.
+
+The scenario is a retailer that receives customer, product and order files and an inventory-like API feed, and needs sales data it can trust. The data is a small sample (the API source is DummyJSON), built on Azure student credits.
+
+<picture>
+  <source media="(max-width: 640px)" srcSet="/images/projects/azure-retail-lakehouse/architecture-mobile.png" />
+  <img src="/images/projects/azure-retail-lakehouse/architecture.png" width="1500" height="248" alt="Sources flow through Data Factory, ADLS Gen2, Databricks and dbt" />
+</picture>
+
+## 1. Storage
+
+I set up storage first, because every later step reads from it or writes to it. It is an ADLS Gen2 account with hierarchical namespace on, HTTPS only, TLS 1.2 and no public blob access.
+
+<picture>
+  <source media="(max-width: 640px)" srcSet="/images/projects/azure-retail-lakehouse/storage-mobile.png" />
+  <img src="/images/projects/azure-retail-lakehouse/storage.png" width="1232" height="693" alt="File layout in ADLS Gen2 beside the table schemas in Unity Catalog" />
+</picture>
+
+Keeping storage apart from compute means I can stop Databricks without losing data. **Landing** holds each delivery exactly as it arrived, by date. If a transformation turns out to be wrong, I can rebuild from Landing without asking the source to send the file again.
+
+Files and tables are not the same thing. The Delta tables are Unity Catalog managed tables, so a table in the `bronze` schema does not necessarily sit in the `bronze/` folder.
+
+## 2. Ingestion with Data Factory
+
+Data Factory only moves data. Transformations are left to Spark.
+
+- **CSV files:** a Copy Activity writes each file to a dated path such as `landing/customers/2026/09/06/`. Source name, file name and date are parameters.
+- **REST API:** a ForEach loop requests four pages of up to 50 records (`skip` 0, 50, 100, 150) and lands each as its own JSON file, 194 records in total.
+- **Failure handling:** activities have retries. A daily trigger was tested once, then stopped to save credits.
+
+## 3. Connecting Databricks to storage
+
+Neither service holds a storage key. Each gets a managed identity with the `Storage Blob Data Contributor` role on the storage account.
+
+<picture>
+  <source media="(max-width: 640px)" srcSet="/images/projects/azure-retail-lakehouse/access-mobile.png" />
+  <img src="/images/projects/azure-retail-lakehouse/access.png" width="1500" height="494" alt="Data Factory and Databricks reach storage through managed identities and RBAC roles" />
+</picture>
+
+Databricks needs two extra pieces. An **Access Connector** carries the managed identity, and Unity Catalog wraps it in a **storage credential** and an **external location** that notebooks use. The role assignment in Terraform:
+
+```hcl
+resource "azurerm_role_assignment" "databricks_storage_blob_contributor" {
+  scope                = azurerm_storage_account.lakehouse.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = azurerm_databricks_access_connector.main.identity[0].principal_id
+}
+```
+
+## 4. Bronze: what the source sent
+
+PySpark reads Landing and writes Delta tables for customers, products, orders and inventory. Bronze does only basic typing, and records where each row came from and when it was loaded.
+
+```python
+df_orders_bronze = (
+    df_orders
+    .withColumn("quantity", F.col("quantity").cast("int"))
+    .withColumn("unit_price", F.col("unit_price").cast("decimal(10,2)"))
+    .withColumn("order_timestamp", F.to_timestamp("order_timestamp"))
+    .withColumn("_ingested_at", F.current_timestamp())
+    .withColumn("_source_file", F.col("_metadata.file_path"))
+)
+```
+
+The API pages arrive nested, so I use `explode` to turn each product array into one row per product.
+
+## 5. Silver: what can be trusted
+
+Silver trims and standardizes text, checks required fields, rejects non-positive quantities, negative prices and unknown statuses, and keeps only orders that match a real customer and product. It also calculates `line_amount`.
+
+Duplicates are resolved with a window function: group by the key, order by load time, keep the newest.
+
+```python
+order_window = (
+    Window
+    .partitionBy("order_id", "product_id")
+    .orderBy(F.col("_ingested_at").desc())
+)
+
+df_orders_silver = (
+    df_orders_valid
+    .withColumn("_row_number", F.row_number().over(order_window))
+    .filter(F.col("_row_number") == 1)
+    .drop("_row_number")
+)
+```
+
+## 6. Incremental loads
+
+New batches are applied with Delta `MERGE`, so a matching key updates the row and a new key inserts it.
+
+```python
+(
+    silver_customers_delta.alias("target")
+    .merge(
+        df_customers_incremental_silver.alias("source"),
+        "target.customer_id = source.customer_id"
+    )
+    .whenMatchedUpdateAll()
+    .whenNotMatchedInsertAll()
+    .execute()
+)
+```
+
+The customer batch had one update and two new records, taking the table from 7 to 9 rows. Running it again left it at 9. Orders merge on `order_id` and `product_id` together, since one order can hold several products. That batch updated one line and added one, giving 6.
+
+Silver does not refresh just because Bronze changed. I found this when Bronze orders had the new row and Silver did not, until I reran the transformation.
+
+## 7. Gold: the star schema
+
+One row in `fact_orders` is one product in one order. I defined that before writing any keys or aggregates.
+
+<picture>
+  <source media="(max-width: 640px)" srcSet="/images/projects/azure-retail-lakehouse/data-model-mobile.png" />
+  <img src="/images/projects/azure-retail-lakehouse/data-model.png" width="1232" height="540" alt="Star schema with fact_orders, dim_customers and dim_products" />
+</picture>
+
+Three marts answer the reporting questions:
+
+<div className="table">
+<table>
+<thead>
+<tr><th>Mart</th><th>One row per</th><th>Rows</th></tr>
+</thead>
+<tbody>
+<tr><td>mart_customer_sales</td><td>customer</td><td>5</td></tr>
+<tr><td>mart_product_sales</td><td>product</td><td>5</td></tr>
+<tr><td>mart_daily_sales</td><td>order date</td><td>3</td></tr>
+</tbody>
+</table>
+</div>
+
+The API uses its own numeric product IDs, which do not match my `P001` style IDs. Nothing proves they are the same products, so inventory is not joined to this model.
+
+## 8. dbt and data quality
+
+I first built Gold in a PySpark notebook, then rebuilt it in dbt so the SQL has explicit dependencies, tests and documentation. It reads from Silver and writes to a separate `dbt_dev` schema, leaving the first models untouched.
+
+```sql
+select
+    c.customer_id,
+    c.full_name,
+    c.country,
+    count(distinct f.order_id) as order_count,
+    sum(f.quantity) as units_purchased,
+    sum(f.line_amount) as total_sales
+from {{ ref('fact_orders') }} f
+left join {{ ref('dim_customers') }} c
+    on f.customer_id = c.customer_id
+group by c.customer_id, c.full_name, c.country
+```
+
+The build runs 9 models and 37 tests, and all 46 operations passed. The tests check missing and duplicate keys, links from facts to dimensions, accepted statuses and line arithmetic.
+
+## 9. Orchestration, CI and infrastructure
+
+Data Factory is the main orchestrator for ingestion. I used Airflow as a local lab to run the dbt build, which taught me DAGs and dependencies without maintaining two production schedulers. There is no single scheduled run from ingestion to dbt yet.
+
+GitHub Actions checks that the dbt project parses and the Airflow code compiles. It does not deploy anything or run the data tests.
+
+I created the Azure resources by hand to learn them, then brought them into Terraform with `terraform import` until the plan showed no changes.
+
+## Problems I solved
+
+<div className="table">
+<table>
+<thead>
+<tr><th>What happened</th><th>What I learned</th></tr>
+</thead>
+<tbody>
+<tr><td>A pipeline succeeded but loaded the wrong date, because a dataset still had a fixed path.</td><td>Check what was read and written, not only the run status.</td></tr>
+<tr><td>A missing file failed again on every retry.</td><td>Retries help with temporary errors only.</td></tr>
+<tr><td>Airflow failed with a missing metadata table.</td><td>The orchestrator has its own database to set up.</td></tr>
+</tbody>
+</table>
+</div>
+
+## Limits and next steps
+
+The sample is tiny, so this shows the design, not performance at scale. There is no quarantine table for rejected rows, no history tracking on dimensions, and no separate test and production environments. Those, private networking, remote Terraform state and automated deployment are what I would add before calling it production.

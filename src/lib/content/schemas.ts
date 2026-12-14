@@ -9,6 +9,7 @@ export const projectSchema = z.object({
   year: text,
   stack: z.array(z.string()),
   cover: z.string().optional(),
+  coverHover: z.string().optional(),
   repo: z.url().optional(),
   demo: z.url().optional(),
 });
@@ -22,6 +23,9 @@ export const competitionSchema = z.object({
   role: z.string(),
   stack: z.array(z.string()),
   cover: z.string().optional(),
+  coverHover: z.string().optional(),
+  // "YYYY-MM", only used to order entries from the same year.
+  date: z.string().optional(),
   // File name of a project that already tells this story.
   project: z.string().optional(),
 });

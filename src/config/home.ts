@@ -1,10 +1,10 @@
 export const hero = {
   intro:
-    "Computer Science graduate, major in Intelligent Systems, with data engineering and ETL internship experience at Armada Brands.",
+    "I build tested data pipelines and automate manual reporting, so your team gets numbers it can trust without the busywork.",
 };
 
 // File names from src/content/projects, without .mdx, in display order. Up to four.
 export const featuredProjects = [
-  "placeholder-project",
-  "placeholder-project-2",
+  "azure-retail-lakehouse",
+  "ecommerce-data-pipeline",
 ];

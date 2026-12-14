@@ -37,6 +37,8 @@ export function CaseStudy({
             <li key={link.label}>
               <a
                 href={link.href}
+                target="_blank"
+                rel="noreferrer"
                 className="underline underline-offset-4 hover:text-accent"
               >
                 {link.label}

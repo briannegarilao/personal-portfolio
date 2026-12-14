@@ -56,7 +56,7 @@ export const getCompetition = (slug: string) =>
 
 export const getCompetitions = () =>
   getEntries("competitions", competitionSchema).sort((a, b) =>
-    newestFirst(a.year, b.year),
+    newestFirst(a.date ?? a.year, b.date ?? b.year),
   );
 
 export const getCertifications = () =>
@@ -66,5 +66,5 @@ export const getCertifications = () =>
 
 export const getExperience = () =>
   getEntries("experience", experienceSchema).sort((a, b) =>
-    newestFirst(a.start, b.start),
+    Date.parse(b.start) - Date.parse(a.start), // "Mar 2026" style dates
   );

@@ -25,11 +25,10 @@ export function Modal({ labelledBy, children }: ModalProps) {
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="w-[min(72rem,calc(100%-2rem))]"
+      className="m-auto max-h-[90svh] w-[min(72rem,calc(100%-2rem))] overflow-y-auto overscroll-contain border border-foreground bg-background p-0 text-foreground backdrop:bg-black/60"
     >
       <div>
-        <div className="mx-auto max-w-4xl px-6 py-10 sm:px-10">
-          {" "}
+        <div className="sticky top-0 flex justify-end border-b border-line bg-background px-6 py-3">
           <button
             type="button"
             onClick={() => ref.current?.close()}
@@ -38,7 +37,7 @@ export function Modal({ labelledBy, children }: ModalProps) {
             Close
           </button>
         </div>
-        <div className="px-6 py-10 sm:px-10">{children}</div>
+        <div className="mx-auto max-w-4xl px-6 py-10 sm:px-10">{children}</div>
       </div>
     </dialog>
   );

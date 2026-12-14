@@ -7,7 +7,20 @@
   --line: #e3e1df;
   --accent: #6e1023;
   --header-height: 6rem;
+  color-scheme: light;
 }
+
+[data-theme="dark"] {
+  --background: #0e0e10;
+  --foreground: #f4f2ef;
+  --muted: #a3a2a7;
+  --line: #2c2c30;
+  --accent: #d4546f;
+  color-scheme: dark;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @media (min-width: 48rem) {
   :root {
     --header-height: 4rem;
@@ -68,6 +81,51 @@ body {
 
   & img {
     width: 100%;
+    height: auto;
+    margin: 1.5rem 0 2rem;
+    border: 1px solid var(--line);
+  }
+
+  & pre {
+    margin-bottom: 1rem;
+    overflow-x: auto;
+    border-left: 3px solid var(--accent);
+    background: color-mix(in srgb, var(--line) 40%, transparent);
+    padding: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  & :not(pre) > code {
+    font-size: 0.9em;
+  }
+
+  & .table {
+    display: block;
+    margin: 1rem 0 1.5rem;
+    overflow-x: auto;
+  }
+
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  & th,
+  & td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.6rem 1rem 0.6rem 0;
+    vertical-align: top;
+  }
+
+  & th {
+    border-bottom-color: var(--foreground);
+  }
+
+  & a {
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 }
 
@@ -86,4 +144,189 @@ html:has(dialog[open]) {
     opacity: 0;
     translate: 0 12px;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sigil-reveal {
+    animation: sigil-reveal 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes sigil-reveal {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+}
+
+/* Project and competition cards: motion blur, optical echo and focus. */
+
+.card {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.5s var(--ease), filter 0.5s var(--ease);
+}
+
+/* Dotted blueprint grid around the cover */
+.card-frame {
+  position: relative;
+  border: 1px solid var(--line);
+  padding: 0.5rem;
+  background-image: radial-gradient(color-mix(in srgb, var(--muted) 45%, transparent) 0.8px, transparent 0.8px);
+  background-size: 8px 8px;
+}
+
+/* Corner crosshairs that move outward, like a camera finding focus */
+.card-cross {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  background:
+    linear-gradient(var(--foreground) 0 0) center / 100% 1px no-repeat,
+    linear-gradient(var(--foreground) 0 0) center / 1px 100% no-repeat;
+  transition: translate 0.5s var(--ease);
+}
+.card-cross-tl { top: -7px; left: -7px; --x: -5px; --y: -5px; }
+.card-cross-tr { top: -7px; right: -7px; --x: 5px; --y: -5px; }
+.card-cross-bl { bottom: -7px; left: -7px; --x: -5px; --y: 5px; }
+.card-cross-br { bottom: -7px; right: -7px; --x: 5px; --y: 5px; }
+
+/* The color cover arrives in six bands, each a little later than the one above */
+.card-band {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  translate: -28px 0;
+  filter: blur(8px);
+  clip-path: inset(calc(var(--band) * 100% / 6) 0 calc((5 - var(--band)) * 100% / 6 - 0.5px) 0);
+  transition: opacity 0.4s var(--ease), translate 0.5s var(--ease), filter 0.5s var(--ease);
+}
+
+/* Dithered ghost of the resting cover that drags behind, then fades */
+.card-echo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  filter: url("#smear-x");
+  -webkit-mask-image: radial-gradient(#000 1px, transparent 1.4px);
+  mask-image: radial-gradient(#000 1px, transparent 1.4px);
+  -webkit-mask-size: 3px 3px;
+  mask-size: 3px 3px;
+}
+
+.card-title {
+  position: relative;
+}
+.card-title > span {
+  display: inline-block;
+}
+.card-title::after {
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--accent);
+}
+
+.card-cta {
+  position: relative;
+  width: max-content;
+  padding-bottom: 4px;
+  opacity: 0;
+  translate: -16px 0;
+  filter: blur(4px);
+  transition: opacity 0.4s var(--ease), translate 0.5s var(--ease), filter 0.5s var(--ease);
+}
+.card-cta::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: currentColor;
+}
+
+/* Active state: pointer hover and keyboard focus */
+.card:is(:hover, :focus-visible) {
+  & .card-band {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+    transition-delay: calc(var(--band) * 45ms);
+  }
+  & .card-cross {
+    translate: var(--x) var(--y);
+  }
+  & .card-cta {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+    transition-delay: 0.2s;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card:is(:hover, :focus-visible) {
+    & .card-echo {
+      animation: card-echo 0.7s var(--ease);
+    }
+    & .card-title > span {
+      animation: card-smear 0.5s ease-out;
+    }
+    & .card-title::after {
+      animation: card-ghost 0.6s ease-out;
+    }
+    & .card-frame {
+      animation: card-settle 0.45s linear;
+    }
+  }
+
+  /* Downward blur wipe: tied to scrolling where supported, on load elsewhere */
+  .card-reveal {
+    animation: card-reveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  @supports (animation-timeline: view()) {
+    .card-reveal {
+      animation-timing-function: linear;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+/* The other cards step back */
+@media (hover: hover) {
+  .card-list:has(.card:hover) .card:not(:hover),
+  .card-list:has(.card:focus-visible) .card:not(:focus-visible) {
+    opacity: 0.45;
+    filter: blur(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card * {
+    transition: none !important;
+  }
+}
+
+@keyframes card-echo {
+  0% { opacity: 0.9; translate: 0 0; }
+  45% { opacity: 0.6; translate: 26px 4px; }
+  100% { opacity: 0; translate: 40px 6px; }
+}
+@keyframes card-smear {
+  35% { filter: blur(3px); translate: 7px 2px; }
+}
+@keyframes card-ghost {
+  0% { opacity: 0.6; translate: 0 0; filter: blur(1px); }
+  100% { opacity: 0; translate: 22px 3px; filter: blur(5px); }
+}
+@keyframes card-settle {
+  20% { translate: 0 -1.5px; }
+  45% { translate: 0 1px; }
+  70% { translate: 0 -0.5px; }
+}
+@keyframes card-reveal {
+  from { opacity: 0; translate: 0 -28px; filter: blur(10px); }
 }

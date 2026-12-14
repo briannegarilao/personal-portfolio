@@ -7,7 +7,7 @@ import { SelectedWork } from "@/components/sections/SelectedWork";
 
 export default function Home() {
   return (
-    <main>
+    <main id="main" className="[&>section:not(:first-child)]:relative">
       <Hero />
       <About />
       <SelectedWork />

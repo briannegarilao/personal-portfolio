@@ -1,0 +1,189 @@
+---
+title: "E-commerce Analytics Data Pipeline"
+summary: "A batch pipeline that loads CSV, JSON and API data into layered PostgreSQL models and tests the results."
+role: "Solo project"
+year: "2026"
+stack: ["Python", "PostgreSQL", "SQL", "Docker Compose", "pytest", "Bash", "REST API"]
+cover: "/images/projects/ecommerce-data-pipeline/cover-burgundy.png"
+coverHover: "/images/projects/ecommerce-data-pipeline/cover-color.png"
+repo: "https://github.com/briannegarilao/ecommerce-data-pipeline"
+---
+
+## Overview
+
+An online store has customers, products, orders, order lines, payments and stock levels, and they arrive as CSV files, a JSON file and a REST API. Some of the rows are wrong. The goal was to turn all of it into tables an analyst can query, and to be able to run the whole thing again without creating duplicates.
+
+It runs locally in Docker on a small sample that I seeded with bad rows on purpose, plus product data from DummyJSON.
+
+<picture>
+  <source media="(max-width: 640px)" srcSet="/images/projects/ecommerce-data-pipeline/architecture-mobile.png" />
+  <img src="/images/projects/ecommerce-data-pipeline/architecture.png" width="1500" height="275" alt="Source files and a REST API pass through Python into the raw, staging, warehouse and analytics schemas" />
+</picture>
+
+## 1. Storage: four schemas in PostgreSQL
+
+I set up the database first, with one schema per job. When a number looks wrong, I can follow it back layer by layer and see where it changed.
+
+<div className="table">
+  <table>
+    <thead>
+      <tr><th>Schema</th><th>What it holds</th><th>Main tables</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>raw</code></td><td>Rows as the source sent them, with source and load time</td><td>customers, orders, order_items, payments, api_products, supplier_inventory, pipeline_state</td></tr>
+      <tr><td><code>staging</code></td><td>Rows that passed the relationship checks</td><td>customers, products, orders, order_items, payments</td></tr>
+      <tr><td><code>warehouse</code></td><td>Dimensions, facts and stock history</td><td>dim_customer, dim_product, dim_date, fact_order_items, fact_inventory_history</td></tr>
+      <tr><td><code>analytics</code></td><td>Outputs that answer a question</td><td>order_summary, current_stock</td></tr>
+    </tbody>
+  </table>
+</div>
+
+The primary keys and unique constraints are defined here too. The reruns described later depend on them.
+
+## 2. Ingestion with Python
+
+Each source has its own reader. A row that fails a check is logged and skipped, so one bad date does not stop the run.
+
+<div className="table">
+  <table>
+    <thead>
+      <tr><th>Source</th><th>Checks before loading</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Customers (CSV)</td><td>Positive ID, name and email present</td></tr>
+      <tr><td>Products (JSON)</td><td>Name present, price not negative</td></tr>
+      <tr><td>Orders (CSV)</td><td>Readable timestamp, status is pending, completed or cancelled</td></tr>
+      <tr><td>Order items (CSV)</td><td>Quantity above zero</td></tr>
+      <tr><td>Payments (CSV)</td><td>Readable timestamp, amount not negative, known status</td></tr>
+      <tr><td>Products and stock (REST API)</td><td>Paginated, with a 10 second timeout and three attempts</td></tr>
+    </tbody>
+  </table>
+</div>
+
+The API returns 20 products per page, so the loader keeps asking until it has the total the API reports:
+
+```python
+response = requests.get(
+    PRODUCTS_URL,
+    params={"limit": PAGE_SIZE, "skip": skip},
+    timeout=TIMEOUT_SECONDS,
+)
+response.raise_for_status()
+```
+
+The database connection also retries three times before giving up.
+
+## 3. Connecting the pipeline to the database
+
+Docker Compose runs two containers. The pipeline reaches PostgreSQL by its service name, <code>db</code>, and only starts once the health check says the database is ready.
+
+<picture>
+  <source media="(max-width: 640px)" srcSet="/images/projects/ecommerce-data-pipeline/runtime-mobile.png" />
+  <img src="/images/projects/ecommerce-data-pipeline/runtime.png" width="1232" height="496" alt="The pipeline container connects to the PostgreSQL container, which stores data in a named volume" />
+</picture>
+
+```yaml
+depends_on:
+  db:
+    condition: service_healthy
+```
+
+Connection settings come from environment variables in a <code>.env</code> file that is not committed.
+
+## 4. From raw to staging
+
+Python checks each row on its own. SQL then checks how rows relate to each other. An order only reaches staging if its customer exists:
+
+```sql
+INSERT INTO staging.orders (order_id, customer_id, order_timestamp, status)
+SELECT o.source_order_id, o.source_customer_id, o.order_timestamp, o.status
+FROM raw.orders AS o
+INNER JOIN raw.customers AS c
+    ON o.source_customer_id = c.source_customer_id
+ON CONFLICT (order_id) DO UPDATE SET
+    customer_id = EXCLUDED.customer_id,
+    order_timestamp = EXCLUDED.order_timestamp,
+    status = EXCLUDED.status,
+    transformed_at = CURRENT_TIMESTAMP;
+```
+
+Order 305 belongs to customer 999, who does not exist. It stays in <code>raw</code> as evidence and never reaches the reports.
+
+## 5. The star schema
+
+The grain of the fact table is **one product on one order**. Revenue is calculated on that line, then added up, so an order with two products is never counted twice.
+
+<picture>
+  <source media="(max-width: 640px)" srcSet="/images/projects/ecommerce-data-pipeline/data-model-mobile.png" />
+  <img src="/images/projects/ecommerce-data-pipeline/data-model.png" width="1232" height="616" alt="Star schema with fact_order_items joined to customer, product and date dimensions" />
+</picture>
+
+<code>analytics.order_summary</code> rolls the staging order lines up to one row per order, with item count and revenue. It keeps every status, so revenue queries filter for completed orders:
+
+```sql
+SELECT SUM(order_revenue) AS completed_revenue
+FROM analytics.order_summary
+WHERE status = 'completed';
+```
+
+## 6. Keeping stock history
+
+A stock number that gets overwritten cannot tell you what it was yesterday. Each run therefore adds a new snapshot, and a view picks the latest one.
+
+<picture>
+  <source media="(max-width: 640px)" srcSet="/images/projects/ecommerce-data-pipeline/inventory-mobile.png" />
+  <img src="/images/projects/ecommerce-data-pipeline/inventory.png" width="1500" height="286" alt="Stock snapshots move from raw to a history fact table, and a view shows the latest value" />
+</picture>
+
+```sql
+ROW_NUMBER() OVER (
+    PARTITION BY supplier_id, product_id
+    ORDER BY snapshot_at DESC
+) AS row_num
+```
+
+## 7. Incremental loads and safe reruns
+
+Orders use a **high-water mark**. The pipeline stores the largest order ID it has loaded in <code>raw.pipeline_state</code>, reads only IDs above it next time, and moves the mark after the insert has committed.
+
+```python
+last_processed_id = get_last_processed_id("orders")
+
+new_orders = [
+    order for order in orders
+    if order.order_id > last_processed_id
+]
+```
+
+Inserts use <code>ON CONFLICT</code>. If a run fails after saving orders but before moving the mark, the next run writes the same rows again and nothing is duplicated.
+
+## 8. Data quality
+
+A run that finishes is not proof that the data is right. After the pipeline, <code>run.sh</code> runs 14 pytest checks against the database: relationships between tables, revenue equal to quantity times price, no duplicate stock snapshots, one current stock row per product, and a high-water mark that matches the latest order.
+
+This is what the sample data looks like after loading:
+
+<div className="table">
+  <table>
+    <thead>
+      <tr><th>Data</th><th>Rows in the file</th><th>In raw</th><th>In staging</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Customers</td><td>5</td><td>4</td><td>4</td></tr>
+      <tr><td>Products</td><td>6</td><td>4</td><td>4</td></tr>
+      <tr><td>Orders</td><td>8</td><td>6</td><td>5</td></tr>
+      <tr><td>Order items</td><td>8</td><td>7</td><td>5</td></tr>
+      <tr><td>Payments</td><td>8</td><td>6</td><td>5</td></tr>
+    </tbody>
+  </table>
+</div>
+
+The gap between the file and <code>raw</code> is rows Python rejected. The gap between <code>raw</code> and staging is rows that pointed to a customer, order or product that does not exist.
+
+## Limits and next steps
+
+- **Late fixes are missed.** Order 306 has an unreadable date and is rejected, but order 308 moves the mark past it. Fixing the date later would not load it. An <code>updated_at</code> column or a lookback window would.
+- **Rejected rows only go to the logs.** A quarantine table with the row and the reason would make them easy to review.
+- **The stock feed is simulated.** It uses DummyJSON product IDs, which do not match the sample store products, so current stock cannot be joined to sales yet.
+- **Payments stop at staging.** They are not modelled in the warehouse, so there is no check of payments against order totals.
+- **No scheduler or CI.** A shell script runs the steps in order. Airflow and GitHub Actions would be next.

@@ -6,9 +6,14 @@ import { getProject } from "@/lib/content/load";
 export function SelectedWork() {
   return (
     <Section id="work" title="Selected work">
-      {featuredProjects.map(getProject).map((project) => (
-        <li key={project.slug}>
-          <EntryCard {...project} href={`/work/${project.slug}`} />
+      {featuredProjects.map(getProject).map((project, index) => (
+        <li key={project.slug} className="card-reveal">
+          <EntryCard
+            {...project}
+            index={index}
+            tag={project.role}
+            href={`/work/${project.slug}`}
+          />
         </li>
       ))}
     </Section>
