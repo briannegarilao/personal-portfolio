@@ -1,3 +1,5 @@
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Loader } from "@/components/ui/Loader";
 import { SmearFilters } from "@/components/ui/SmearFilters";
 import type { Metadata } from "next";
@@ -47,6 +49,8 @@ export default function RootLayout({ children, modal }: LayoutProps) {
         {children}
         <Footer />
         {modal}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
