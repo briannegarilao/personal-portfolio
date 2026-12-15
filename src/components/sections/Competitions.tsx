@@ -6,7 +6,7 @@ export function Competitions() {
   return (
     <Section id="competitions" title="Competitions">
       {getCompetitions().map((entry, index) => (
-        <li key={entry.slug} className="card-reveal">
+        <li key={entry.slug} data-reveal>
           <EntryCard
             {...entry}
             index={index}

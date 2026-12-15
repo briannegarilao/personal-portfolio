@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 // Runs before the first paint so a saved dark theme does not flash white.
-const themeScript = `try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}`;
+const themeScript = `document.documentElement.dataset.js="";try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}`;
 
 type LayoutProps = Readonly<{
   children: React.ReactNode;

@@ -8,7 +8,8 @@ export function Certifications() {
   return (
     <Section id="certifications" title="Certifications">
       {certifications.map((item) => (
-        <li key={item.slug} className="border-t border-foreground pt-4">
+        <li key={item.slug} data-reveal>
+          <div className="focus-item border-t border-foreground pt-4">
           <h3 className="text-xl font-bold">{item.title}</h3>
           <p className="text-muted">
             {item.issuer}, {item.year}
@@ -23,6 +24,7 @@ export function Certifications() {
               Verify
             </a>
           )}
+          </div>
         </li>
       ))}
     </Section>

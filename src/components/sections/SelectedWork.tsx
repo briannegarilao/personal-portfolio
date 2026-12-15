@@ -7,7 +7,7 @@ export function SelectedWork() {
   return (
     <Section id="work" title="Selected work">
       {featuredProjects.map(getProject).map((project, index) => (
-        <li key={project.slug} className="card-reveal">
+        <li key={project.slug} data-reveal>
           <EntryCard
             {...project}
             index={index}

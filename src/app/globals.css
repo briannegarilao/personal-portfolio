@@ -133,36 +133,11 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  dialog[open] {
-    animation: dialog-in 200ms ease-out;
-  }
-}
-
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    translate: 0 12px;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .sigil-reveal {
-    animation: sigil-reveal 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-}
-
-@keyframes sigil-reveal {
-  from {
-    clip-path: inset(0 50% 0 50%);
-  }
-}
-
 /* Project and competition cards: motion blur, optical echo and focus. */
 
 .card {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  transition: opacity 0.5s var(--ease), filter 0.5s var(--ease);
+  transition: opacity 0.35s var(--ease), filter 0.35s var(--ease);
 }
 
 /* Dotted blueprint grid around the cover */
@@ -280,18 +255,6 @@ html:has(dialog[open]) {
       animation: card-settle 0.45s linear;
     }
   }
-
-  /* Downward blur wipe: tied to scrolling where supported, on load elsewhere */
-  .card-reveal {
-    animation: card-reveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-  @supports (animation-timeline: view()) {
-    .card-reveal {
-      animation-timing-function: linear;
-      animation-timeline: view();
-      animation-range: entry 0% entry 55%;
-    }
-  }
 }
 
 /* The other cards step back */
@@ -327,6 +290,168 @@ html:has(dialog[open]) {
   45% { translate: 0 1px; }
   70% { translate: 0 -0.5px; }
 }
-@keyframes card-reveal {
-  from { opacity: 0; translate: 0 -28px; filter: blur(10px); }
+
+/* Atmosphere: slow drifting grain and scanlines over the page */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: -120px;
+  z-index: 30;
+  pointer-events: none;
+}
+body::before {
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body::after {
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--foreground) 3%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+/* Hairline frame with corner reticles */
+.frame {
+  border: 1px solid var(--line);
+  background-image:
+    linear-gradient(var(--foreground) 0 0), linear-gradient(var(--foreground) 0 0),
+    linear-gradient(var(--foreground) 0 0), linear-gradient(var(--foreground) 0 0),
+    linear-gradient(var(--foreground) 0 0), linear-gradient(var(--foreground) 0 0),
+    linear-gradient(var(--foreground) 0 0), linear-gradient(var(--foreground) 0 0);
+  background-repeat: no-repeat;
+  background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+}
+
+/* Rows and blocks soften when a sibling has focus */
+.focus-item {
+  transition: opacity 0.35s ease, filter 0.35s ease, translate 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .focus-list:has(.focus-item:hover) .focus-item:not(:hover) {
+    opacity: 0.5;
+    filter: blur(1.5px);
+  }
+  .focus-item:hover {
+    translate: 6px 0;
+  }
+}
+
+/* Tech stack map */
+.stack-chip,
+.stack-node {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--background);
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
+  transition: opacity 0.4s ease, filter 0.4s ease, border-color 0.4s ease, color 0.4s ease, box-shadow 0.4s ease;
+}
+.stack-chip[data-lit="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.stack-node[data-lit="false"] {
+  opacity: 0.35;
+  filter: blur(0.8px);
+}
+.stack-node[data-lit="false"]:is(:hover, :focus-visible) {
+  opacity: 1;
+  filter: blur(0);
+}
+.stack-node[data-lit="true"] {
+  border-color: var(--foreground);
+}
+.stack-node[data-current="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.stack-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  opacity: 0.45;
+  stroke-dasharray: 1;
+}
+
+/* Pop-up: fade, sharpen and settle in, and the reverse on the way out */
+dialog {
+  animation: dialog-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+dialog::backdrop {
+  animation: fade-in 0.45s ease;
+}
+dialog[data-closing] {
+  animation: dialog-out 0.3s ease-in forwards;
+}
+dialog[data-closing]::backdrop {
+  animation: fade-in 0.3s ease reverse forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body::before {
+    animation: drift 40s linear infinite alternate;
+  }
+  body::after {
+    animation: scan 9s linear infinite;
+  }
+  .frame {
+    animation: reticle 7s ease-in-out infinite alternate;
+  }
+  .stack-line {
+    animation: line-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .stack-detail {
+    animation: settle-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  main:has(.case-study) {
+    animation: settle-in 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-reveal] {
+    transition:
+      opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      translate 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html[data-js] [data-reveal]:not([data-shown]) {
+    opacity: 0;
+    translate: 0 18px;
+    filter: blur(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    animation-duration: 1ms !important;
+  }
+}
+
+@keyframes drift {
+  to { translate: 90px 60px; }
+}
+@keyframes scan {
+  to { translate: 0 40px; }
+}
+@keyframes reticle {
+  to { background-size: 28px 1px, 1px 28px, 28px 1px, 1px 28px, 28px 1px, 1px 28px, 28px 1px, 1px 28px; }
+}
+@keyframes line-draw {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes settle-in {
+  from { opacity: 0; translate: 0 8px; filter: blur(6px); }
+}
+@keyframes dialog-in {
+  from { opacity: 0; scale: 0.98; translate: 0 14px; filter: blur(10px); }
+}
+@keyframes dialog-out {
+  to { opacity: 0; scale: 0.985; translate: 0 8px; filter: blur(8px); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
 }
