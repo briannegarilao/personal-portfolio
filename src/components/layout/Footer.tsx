@@ -8,24 +8,20 @@ export function Footer() {
       id="contact"
       className="bg-foreground text-background [&_:focus-visible]:outline-background"
     >
-      <div className="mx-auto max-w-6xl px-6 py-24">
-        <h2 className="text-4xl font-bold">Contact</h2>
+      <div className="mx-auto flex max-w-6xl flex-col gap-x-10 gap-y-3 px-6 py-10 md:flex-row md:items-baseline">
+        <h2 className="text-2xl font-bold">Contact</h2>
         {site.email && (
-          <p className="mt-8 text-2xl break-words sm:text-4xl">
-            <a href={`mailto:${site.email}`} className={linkStyle}>
-              {site.email}
-            </a>
-          </p>
+          <a
+            href={`mailto:${site.email}`}
+            className={`${linkStyle} text-xl break-words sm:text-2xl md:flex-1`}
+          >
+            {site.email}
+          </a>
         )}
-        <ul className="mt-12 flex flex-wrap gap-8">
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm md:ml-auto">
           {site.links.map((link) => (
             <li key={link.label}>
-              <a
-                href={link.href}
-                target="_blank"
-                rel="noreferrer"
-                className={linkStyle}
-              >
+              <a href={link.href} target="_blank" rel="noreferrer" className={linkStyle}>
                 {link.label}
               </a>
             </li>

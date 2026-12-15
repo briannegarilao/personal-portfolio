@@ -33,7 +33,11 @@ export const competitionSchema = z.object({
 export const certificationSchema = z.object({
   title: z.string(),
   issuer: z.string(),
-  year: text,
+  year: text, // shown on the page, for example "November 2026"
+  date: z.string(), // "2026-11", used for sorting
+  credentialId: z.string().optional(),
+  cover: z.string().optional(),
+  coverHover: z.string().optional(),
   url: z.url().optional(),
 });
 

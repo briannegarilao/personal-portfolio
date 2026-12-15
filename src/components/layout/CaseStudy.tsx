@@ -1,4 +1,7 @@
+import type { CaseArt } from "@/lib/content/art";
+
 type CaseStudyProps = {
+  art?: CaseArt;
   title: string;
   summary: string;
   facts: [term: string, value: string][];
@@ -13,6 +16,7 @@ export function CaseStudy({
   summary,
   facts,
   links = [],
+  art,
   children,
 }: CaseStudyProps) {
   return (
@@ -46,7 +50,17 @@ export function CaseStudy({
             </li>
           ))}
       </ul>
+      {art && (
+        <picture>
+          <source media="(max-width: 640px)" srcSet={art.bannerMobile} />
+          <img src={art.banner} width={2000} height={640} alt="" className="case-art mt-8" />
+        </picture>
+      )}
       <article className="case-study mt-8">{children}</article>
+      {art && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={art.closing} width={1600} height={1000} alt="" className="case-art mt-12" />
+      )}
     </>
   );
 }

@@ -12,7 +12,7 @@ export function Header() {
   );
 
   return (
-    <header className="sticky top-0 z-10 h-(--header-height) border-b border-line bg-background">
+    <header className="load-down sticky top-0 z-10 h-(--header-height) border-b border-line bg-background">
       <div className="mx-auto flex h-full max-w-6xl flex-wrap content-center items-center justify-between gap-x-6 gap-y-3 px-6">
         <Link href="/" className="font-bold hover:text-accent">
           {site.name}

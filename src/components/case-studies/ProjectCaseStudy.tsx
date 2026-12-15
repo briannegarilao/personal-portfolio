@@ -1,4 +1,5 @@
 import { CaseStudy } from "@/components/layout/CaseStudy";
+import { getCaseArt } from "@/lib/content/art";
 import { getProject } from "@/lib/content/load";
 
 export async function ProjectCaseStudy({ slug }: { slug: string }) {
@@ -14,6 +15,7 @@ export async function ProjectCaseStudy({ slug }: { slug: string }) {
         ["Year", project.year],
         ["Stack", project.stack.join(", ")],
       ]}
+      art={getCaseArt("projects", slug)}
       links={[
         { label: "Repository", href: project.repo },
         { label: "Live demo", href: project.demo },

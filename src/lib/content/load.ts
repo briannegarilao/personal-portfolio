@@ -61,7 +61,7 @@ export const getCompetitions = () =>
 
 export const getCertifications = () =>
   getEntries("certifications", certificationSchema).sort((a, b) =>
-    newestFirst(a.year, b.year),
+    newestFirst(a.date, b.date),
   );
 
 export const getExperience = () =>
