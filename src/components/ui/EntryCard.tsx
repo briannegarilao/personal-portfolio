@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ThemedImage } from "@/components/ui/ThemedImage";
 import Link from "next/link";
 
 type EntryCardProps = {
@@ -40,7 +40,7 @@ export function EntryCard({
         <div className="card-frame self-start">
           <div className="relative aspect-4/3 overflow-hidden bg-white">
             {cover ? (
-              <Image src={cover} alt="" fill sizes={SIZES} className="card-base object-cover" />
+              <ThemedImage src={cover} alt="" fill sizes={SIZES} className="card-base object-cover" />
             ) : null}
             {cover && coverHover ? (
               <>
@@ -50,11 +50,11 @@ export function EntryCard({
                     className="card-band"
                     style={{ "--band": band } as React.CSSProperties}
                   >
-                    <Image src={coverHover} alt="" fill sizes={SIZES} className="object-cover" />
+                    <ThemedImage src={coverHover} alt="" fill sizes={SIZES} className="object-cover" />
                   </div>
                 ))}
                 <div className="card-echo">
-                  <Image src={cover} alt="" fill sizes={SIZES} className="object-cover" />
+                  <ThemedImage src={cover} alt="" fill sizes={SIZES} className="object-cover" />
                 </div>
               </>
             ) : null}

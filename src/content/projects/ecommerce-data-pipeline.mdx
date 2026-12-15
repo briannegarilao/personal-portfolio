@@ -15,10 +15,10 @@ An online store has customers, products, orders, order lines, payments and stock
 
 It runs locally in Docker on a small sample that I seeded with bad rows on purpose, plus product data from DummyJSON.
 
-<picture>
+<ThemedPicture>
   <source media="(max-width: 640px)" srcSet="/images/projects/ecommerce-data-pipeline/architecture-mobile.png" />
   <img src="/images/projects/ecommerce-data-pipeline/architecture.png" width="1500" height="275" alt="Source files and a REST API pass through Python into the raw, staging, warehouse and analytics schemas" />
-</picture>
+</ThemedPicture>
 
 ## 1. Storage: four schemas in PostgreSQL
 
@@ -77,10 +77,10 @@ The database connection also retries three times before giving up.
 
 Docker Compose runs two containers. The pipeline reaches PostgreSQL by its service name, <code>db</code>, and only starts once the health check says the database is ready.
 
-<picture>
+<ThemedPicture>
   <source media="(max-width: 640px)" srcSet="/images/projects/ecommerce-data-pipeline/runtime-mobile.png" />
   <img src="/images/projects/ecommerce-data-pipeline/runtime.png" width="1232" height="496" alt="The pipeline container connects to the PostgreSQL container, which stores data in a named volume" />
-</picture>
+</ThemedPicture>
 
 ```yaml
 depends_on:
@@ -113,10 +113,10 @@ Order 305 belongs to customer 999, who does not exist. It stays in <code>raw</co
 
 The grain of the fact table is **one product on one order**. Revenue is calculated on that line, then added up, so an order with two products is never counted twice.
 
-<picture>
+<ThemedPicture>
   <source media="(max-width: 640px)" srcSet="/images/projects/ecommerce-data-pipeline/data-model-mobile.png" />
   <img src="/images/projects/ecommerce-data-pipeline/data-model.png" width="1232" height="616" alt="Star schema with fact_order_items joined to customer, product and date dimensions" />
-</picture>
+</ThemedPicture>
 
 <code>analytics.order_summary</code> rolls the staging order lines up to one row per order, with item count and revenue. It keeps every status, so revenue queries filter for completed orders:
 
@@ -130,10 +130,10 @@ WHERE status = 'completed';
 
 A stock number that gets overwritten cannot tell you what it was yesterday. Each run therefore adds a new snapshot, and a view picks the latest one.
 
-<picture>
+<ThemedPicture>
   <source media="(max-width: 640px)" srcSet="/images/projects/ecommerce-data-pipeline/inventory-mobile.png" />
   <img src="/images/projects/ecommerce-data-pipeline/inventory.png" width="1500" height="286" alt="Stock snapshots move from raw to a history fact table, and a view shows the latest value" />
-</picture>
+</ThemedPicture>
 
 ```sql
 ROW_NUMBER() OVER (

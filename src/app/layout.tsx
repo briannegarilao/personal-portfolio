@@ -10,11 +10,14 @@ export const metadata: Metadata = {
   metadataBase: site.url ? new URL(site.url) : undefined,
   title: `${site.name} | ${site.role}`,
   description: site.description,
+  alternates: { canonical: "/" },
   openGraph: {
     title: `${site.name} | ${site.role}`,
     description: site.description,
     type: "website",
+    url: "/",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 // Runs before the first paint so a saved dark theme does not flash white.

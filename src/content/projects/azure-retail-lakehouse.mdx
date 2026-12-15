@@ -15,19 +15,19 @@ My first pipeline ran locally on PostgreSQL and Docker. This one moves the same 
 
 The scenario is a retailer that receives customer, product and order files and an inventory-like API feed, and needs sales data it can trust. The data is a small sample (the API source is DummyJSON), built on Azure student credits.
 
-<picture>
+<ThemedPicture>
   <source media="(max-width: 640px)" srcSet="/images/projects/azure-retail-lakehouse/architecture-mobile.png" />
   <img src="/images/projects/azure-retail-lakehouse/architecture.png" width="1500" height="248" alt="Sources flow through Data Factory, ADLS Gen2, Databricks and dbt" />
-</picture>
+</ThemedPicture>
 
 ## 1. Storage
 
 I set up storage first, because every later step reads from it or writes to it. It is an ADLS Gen2 account with hierarchical namespace on, HTTPS only, TLS 1.2 and no public blob access.
 
-<picture>
+<ThemedPicture>
   <source media="(max-width: 640px)" srcSet="/images/projects/azure-retail-lakehouse/storage-mobile.png" />
   <img src="/images/projects/azure-retail-lakehouse/storage.png" width="1232" height="693" alt="File layout in ADLS Gen2 beside the table schemas in Unity Catalog" />
-</picture>
+</ThemedPicture>
 
 Keeping storage apart from compute means I can stop Databricks without losing data. **Landing** holds each delivery exactly as it arrived, by date. If a transformation turns out to be wrong, I can rebuild from Landing without asking the source to send the file again.
 
@@ -45,10 +45,10 @@ Data Factory only moves data. Transformations are left to Spark.
 
 Neither service holds a storage key. Each gets a managed identity with the `Storage Blob Data Contributor` role on the storage account.
 
-<picture>
+<ThemedPicture>
   <source media="(max-width: 640px)" srcSet="/images/projects/azure-retail-lakehouse/access-mobile.png" />
   <img src="/images/projects/azure-retail-lakehouse/access.png" width="1500" height="494" alt="Data Factory and Databricks reach storage through managed identities and RBAC roles" />
-</picture>
+</ThemedPicture>
 
 Databricks needs two extra pieces. An **Access Connector** carries the managed identity, and Unity Catalog wraps it in a **storage credential** and an **external location** that notebooks use. The role assignment in Terraform:
 
@@ -123,10 +123,10 @@ Silver does not refresh just because Bronze changed. I found this when Bronze or
 
 One row in `fact_orders` is one product in one order. I defined that before writing any keys or aggregates.
 
-<picture>
+<ThemedPicture>
   <source media="(max-width: 640px)" srcSet="/images/projects/azure-retail-lakehouse/data-model-mobile.png" />
   <img src="/images/projects/azure-retail-lakehouse/data-model.png" width="1232" height="540" alt="Star schema with fact_orders, dim_customers and dim_products" />
-</picture>
+</ThemedPicture>
 
 Three marts answer the reporting questions:
 

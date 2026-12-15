@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ThemedImage } from "@/components/ui/ThemedImage";
 
 type CertCardProps = {
   title: string;
@@ -27,16 +27,16 @@ export function CertCard({ title, issuer, year, index, credentialId, url, cover,
       <div className="mt-3 grid grid-cols-[7rem_1fr] gap-4 sm:grid-cols-[13rem_1fr] sm:gap-6">
         <div className="card-frame self-start">
           <div className="relative aspect-4/3 overflow-hidden bg-white">
-            {cover && <Image src={cover} alt="" fill sizes={SIZES} className="card-base object-cover" />}
+            {cover && <ThemedImage src={cover} alt="" fill sizes={SIZES} className="card-base object-cover" />}
             {cover && coverHover && (
               <>
                 {BANDS.map((band) => (
                   <div key={band} className="card-band" style={{ "--band": band } as React.CSSProperties}>
-                    <Image src={coverHover} alt="" fill sizes={SIZES} className="object-cover" />
+                    <ThemedImage src={coverHover} alt="" fill sizes={SIZES} className="object-cover" />
                   </div>
                 ))}
                 <div className="card-echo">
-                  <Image src={cover} alt="" fill sizes={SIZES} className="object-cover" />
+                  <ThemedImage src={cover} alt="" fill sizes={SIZES} className="object-cover" />
                 </div>
               </>
             )}

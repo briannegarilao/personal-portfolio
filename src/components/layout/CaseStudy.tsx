@@ -1,3 +1,4 @@
+import { ThemedImg, ThemedPicture } from "@/components/ui/ThemedPicture";
 import type { CaseArt } from "@/lib/content/art";
 
 type CaseStudyProps = {
@@ -51,15 +52,15 @@ export function CaseStudy({
           ))}
       </ul>
       {art && (
-        <picture>
+        <ThemedPicture>
           <source media="(max-width: 640px)" srcSet={art.bannerMobile} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={art.banner} width={2000} height={640} alt="" className="case-art mt-8" />
-        </picture>
+        </ThemedPicture>
       )}
       <article className="case-study mt-8">{children}</article>
       {art && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={art.closing} width={1600} height={1000} alt="" className="case-art mt-12" />
+        <ThemedImg src={art.closing} width={1600} height={1000} alt="" className="case-art mt-12" />
       )}
     </>
   );
