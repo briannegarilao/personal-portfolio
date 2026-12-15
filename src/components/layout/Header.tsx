@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MotionToggle } from "@/components/ui/MotionToggle";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { navigation } from "@/config/navigation";
 import { site } from "@/config/site";
@@ -31,7 +32,10 @@ export function Header() {
             ))}
           </ul>
         </nav>
-        <ThemeToggle />
+        <div className="flex items-center gap-4">
+          <MotionToggle />
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

@@ -14,6 +14,14 @@ export function Reveal() {
             const element = entry.target as HTMLElement;
             element.style.transitionDelay = `${order * 160}ms`;
             element.dataset.shown = "";
+            // Once the slide has finished, the browser can stop keeping a separate layer for this row.
+            element.addEventListener(
+              "transitionend",
+              (event) => {
+                if (event.target === element && event.propertyName === "opacity") element.dataset.done = "";
+              },
+              { once: false },
+            );
             observer.unobserve(element);
           });
       },

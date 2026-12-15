@@ -19,10 +19,20 @@ export function AsciiHero({ className }: { className?: string }) {
     let cancelled = false;
     let cleanup = () => {};
 
-    import("@/config/heroArt").then(({ heroArt }) => {
+    // The art starts downloading at once. The picture is set up (blank) once the page has gone quiet behind the loading
+    // screen, and only starts drawing when the loading screen leaves, so setting it up never costs a frame on screen.
+    const ready =
+      document.documentElement.dataset.ready !== undefined
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => addEventListener("site-ready", () => resolve(), { once: true }));
+
+    const quiet = new Promise<void>((resolve) => window.setTimeout(resolve, 1800));
+
+    Promise.all([import("@/config/heroArt"), Promise.race([quiet, ready])]).then(([{ heroArt }]) => {
       if (cancelled) return;
       const field = createAsciiField(canvasEl, heroArt, heroAscii);
       let onScreen = true;
+      let live = false; // true once the loading screen has left
       let pointer: { x: number; y: number } | null = null;
 
       const readInk = () => {
@@ -30,19 +40,19 @@ export function AsciiHero({ className }: { className?: string }) {
       };
 
       // Big enough to show the flower, a little taller than the hero, and never wider than about half the window.
-      const fit = () => {
+      const fit = (draw = true) => {
         const wide = innerWidth >= 1024;
         const height = wide
           ? Math.min(hero.clientHeight * 1.1, (innerWidth * 0.52) / 0.72)
           : hero.clientHeight * 0.9;
         readInk();
-        const size = field.resize(Math.max(height, 360));
+        const size = field.resize(Math.max(height, 360), draw);
         boxEl.style.width = `${size.width}px`;
         boxEl.style.height = `${size.height}px`;
       };
 
       const sync = () => {
-        if (onScreen && !document.hidden) field.start();
+        if (live && onScreen && !document.hidden) field.start();
         else field.stop();
       };
 
@@ -64,9 +74,20 @@ export function AsciiHero({ className }: { className?: string }) {
         if (e.pointerType !== "mouse") away();
       };
 
+      // The observer reports once when it starts; that first report is not a resize and must not cut the intro short.
+      let firstReport = true;
+      let settle = 0;
       const resizeWatch = new ResizeObserver(() => {
-        fit();
-        sync();
+        if (firstReport) {
+          firstReport = false;
+          return;
+        }
+        // Wait until the size stops changing, so dragging the window edge does not repaint every frame.
+        clearTimeout(settle);
+        settle = window.setTimeout(() => {
+          fit(live);
+          sync();
+        }, 120);
       });
       const view = new IntersectionObserver(([entry]) => {
         onScreen = entry.isIntersecting;
@@ -74,7 +95,15 @@ export function AsciiHero({ className }: { className?: string }) {
       });
       const themeWatch = new MutationObserver(readInk);
 
-      fit();
+      // The rebuild draws the picture itself, so the first paint is skipped; with motion reduced the picture is just drawn.
+      fit(false);
+      ready.then(() => {
+        if (cancelled) return;
+        live = true;
+        if (document.documentElement.dataset.motion === "reduced") field.reset();
+        else field.playIntro();
+        sync();
+      });
       resizeWatch.observe(hero);
       view.observe(boxEl);
       themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -87,6 +116,7 @@ export function AsciiHero({ className }: { className?: string }) {
 
       cleanup = () => {
         field.destroy();
+        clearTimeout(settle);
         resizeWatch.disconnect();
         view.disconnect();
         themeWatch.disconnect();
